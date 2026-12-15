@@ -11,6 +11,7 @@ URL の一覧をプローブし、それぞれでどのような Web サービ�
 | 作業 | コマンド |
 |---|---|
 | ビルド | `cargo make build` |
+| リリースビルド | `cargo make build-release` |
 | テスト（cargo-nextest） | `cargo make test` |
 | 整形の確認と clippy（警告はエラー扱い） | `cargo make lint` |
 | 整形 | `cargo make format` |

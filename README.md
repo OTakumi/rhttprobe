@@ -171,6 +171,7 @@ rhttprobe -l urls.txt --json | jq -r 'select(.tech // [] | index("WordPress")) |
 
 ```sh
 cargo make build   # ビルド
+cargo make build-release  # 最適化したバイナリをビルド（`target/release/rhttprobe`）
 cargo make test    # テスト（単体テストと、バイナリを起動する E2E テスト）
 cargo make lint    # 整形の確認と clippy
 cargo make format  # 整形
