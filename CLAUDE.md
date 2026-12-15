@@ -83,9 +83,3 @@ git のフックは prek（`prek.toml`）で管理している。コミット時
 - クレートにはまだライセンスがない。`Cargo.toml` の `publish = false` と `deny.toml` の `[licenses.private]` はそのための設定であり、ライセンスを決めたら両方を見直す。
 - スキームの自動判定は実装していない。スキームのない入力は、警告を出して読み飛ばす。
 - 技術検出は組み込みの少数のルールによる。Wappalyzer 形式の定義への置き換えは、まだ行っていない。
-
-## Issue の管理
-
-このリポジトリの Issue は GitHub Project に登録しない。次の行は、Issue を作成するツールがその方針を読み取るための宣言である。
-
-GitHub Project: none
