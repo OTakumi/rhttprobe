@@ -34,7 +34,8 @@ git のフックは prek（`prek.toml`）で管理している。コミット時
 | `src/probe.rs` | HTTP クライアントの構築と、1 つの URL のプローブ |
 | `src/charset.rs` | 本文の文字コードの判定と UTF-8 への変換 |
 | `src/title.rs` | HTML のタイトルの抽出 |
-| `src/tech.rs` | 技術検出のルールと判定 |
+| `src/tech.rs` | 技術検出のルールファイルの読み込みと検証、判定 |
+| `rules/tech.toml` | 技術検出のルール。ビルド時にバイナリへ埋め込まれる |
 | `src/output.rs` | テキストと JSON Lines の整形 |
 | `src/progress.rs` | 標準エラーに描くスピナー |
 | `tests/cli.rs` | ビルドしたバイナリを起動する E2E テスト |
@@ -52,7 +53,7 @@ git のフックは prek（`prek.toml`）で管理している。コミット時
 - コード、識別子、コメントは英語。`README.md` と `docs/` 配下の文書は日本語。
 - コメントは「なぜそうしているか」だけを書く。コードを読めば分かることは書かない。
 - `charset`、`title`、`tech`、`output` と、`input` のうち解析を行う部分は I/O を行わない。この性質を保ち、ネットワークやファイルへのアクセスは `probe` と `main` に置く。
-- 技術検出のルールは `src/tech.rs` の `RULES` に 1 行ずつ追加する。判定の処理には手を入れない。
+- 技術検出のルールは `rules/tech.toml` に追加する。書式はファイル冒頭のコメントにある。追加した後は `cargo make test` を実行し、ルールファイルの検証（`embedded_rule_file_is_valid`）が通ることを確認する。
 - エラーは `anyhow` で扱い、利用者に見せるメッセージには、何が悪かったかが分かる文脈を付ける。
 - 警告を `#[allow(...)]` で黙らせるときは、理由をコメントに書く。
 

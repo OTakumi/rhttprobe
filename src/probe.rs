@@ -7,7 +7,8 @@ use reqwest::header::{
 use reqwest::{Client, Proxy, Response, redirect};
 use url::Url;
 
-use crate::{charset, tech, title};
+use crate::tech::RuleSet;
+use crate::{charset, title};
 
 const MAX_REDIRECTS: usize = 10;
 const BODY_LIMIT: usize = 1024 * 1024;
@@ -91,7 +92,11 @@ fn parse_headers(raw: &[String]) -> Result<HeaderMap> {
 ///
 /// Returns a [`ProbeFailure`] when no response is received: connection or TLS
 /// failure, timeout, or more than ten redirects.
-pub async fn probe(client: &Client, url: &Url) -> Result<ProbeResult, ProbeFailure> {
+pub async fn probe(
+    client: &Client,
+    rules: &RuleSet,
+    url: &Url,
+) -> Result<ProbeResult, ProbeFailure> {
     let started = Instant::now();
     let response = client
         .get(url.clone())
@@ -120,7 +125,7 @@ pub async fn probe(client: &Client, url: &Url) -> Result<ProbeResult, ProbeFailu
         server: header_text(&headers, &SERVER),
         content_type,
         content_length: declared_length.unwrap_or(body.len() as u64),
-        tech: tech::detect(&headers, &text),
+        tech: rules.detect(&headers, &text),
         response_time_ms,
     })
 }
@@ -177,6 +182,10 @@ mod tests {
         }
     }
 
+    fn rules() -> RuleSet {
+        RuleSet::embedded().unwrap()
+    }
+
     fn url(server: &MockServer, path: &str) -> Url {
         Url::parse(&format!("{}{path}", server.uri())).unwrap()
     }
@@ -198,7 +207,7 @@ mod tests {
             .await;
 
         let target = url(&server, "/");
-        let result = probe(&build_client(&config()).unwrap(), &target)
+        let result = probe(&build_client(&config()).unwrap(), &rules(), &target)
             .await
             .unwrap();
 
@@ -227,9 +236,13 @@ mod tests {
             .mount(&server)
             .await;
 
-        let result = probe(&build_client(&config()).unwrap(), &url(&server, "/"))
-            .await
-            .unwrap();
+        let result = probe(
+            &build_client(&config()).unwrap(),
+            &rules(),
+            &url(&server, "/"),
+        )
+        .await
+        .unwrap();
 
         assert_eq!(result.title.as_deref(), Some("管理画面 ログイン"));
     }
@@ -252,9 +265,13 @@ mod tests {
         let server = MockServer::start().await;
         mount_redirect(&server).await;
 
-        let result = probe(&build_client(&config()).unwrap(), &url(&server, "/old"))
-            .await
-            .unwrap();
+        let result = probe(
+            &build_client(&config()).unwrap(),
+            &rules(),
+            &url(&server, "/old"),
+        )
+        .await
+        .unwrap();
 
         assert_eq!(result.final_url, url(&server, "/new").as_str());
         assert_eq!(result.status_code, 200);
@@ -271,7 +288,9 @@ mod tests {
         })
         .unwrap();
 
-        let result = probe(&client, &url(&server, "/old")).await.unwrap();
+        let result = probe(&client, &rules(), &url(&server, "/old"))
+            .await
+            .unwrap();
 
         assert_eq!(result.final_url, url(&server, "/old").as_str());
         assert_eq!(result.status_code, 302);
@@ -292,7 +311,7 @@ mod tests {
         })
         .unwrap();
 
-        let result = probe(&client, &url(&server, "/")).await.unwrap();
+        let result = probe(&client, &rules(), &url(&server, "/")).await.unwrap();
 
         assert_eq!(result.status_code, 200);
     }
@@ -308,9 +327,13 @@ mod tests {
             .mount(&server)
             .await;
 
-        let result = probe(&build_client(&config()).unwrap(), &url(&server, "/"))
-            .await
-            .unwrap();
+        let result = probe(
+            &build_client(&config()).unwrap(),
+            &rules(),
+            &url(&server, "/"),
+        )
+        .await
+        .unwrap();
 
         assert_eq!(result.title.as_deref(), Some("Big"));
         assert_eq!(result.content_length, html.len() as u64);
@@ -325,7 +348,7 @@ mod tests {
         drop(listener);
         let target = Url::parse(&format!("http://127.0.0.1:{port}/")).unwrap();
 
-        let failure = probe(&build_client(&config()).unwrap(), &target)
+        let failure = probe(&build_client(&config()).unwrap(), &rules(), &target)
             .await
             .unwrap_err();
 

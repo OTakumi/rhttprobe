@@ -21,6 +21,7 @@ use tokio::time::{Interval, MissedTickBehavior, interval};
 use cli::Cli;
 use probe::{ClientConfig, ProbeFailure, ProbeResult};
 use progress::Progress;
+use tech::RuleSet;
 
 const SPINNER_INTERVAL: Duration = Duration::from_millis(80);
 
@@ -54,16 +55,17 @@ async fn run(cli: Cli) -> Result<()> {
         headers: cli.headers.clone(),
         proxy: cli.proxy.clone(),
     })?;
+    let rules = RuleSet::embedded()?;
     let limiter = cli.rate_limit.map(rate_limiter);
 
     let outcomes = stream::iter(&targets.urls)
         .map(|url| {
-            let (client, limiter) = (&client, &limiter);
+            let (client, rules, limiter) = (&client, &rules, &limiter);
             async move {
                 if let Some(limiter) = limiter {
                     limiter.lock().await.tick().await;
                 }
-                probe::probe(client, url).await
+                probe::probe(client, rules, url).await
             }
         })
         .buffer_unordered(cli.concurrency as usize);
