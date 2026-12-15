@@ -70,7 +70,9 @@ async fn run(cli: Cli) -> Result<()> {
         })
         .buffer_unordered(cli.concurrency as usize);
 
-    report(outcomes, cli.json, Progress::new(targets.urls.len())).await;
+    let stderr = io::stderr();
+    let progress = Progress::new(stderr, io::stderr().is_terminal(), targets.urls.len());
+    report(outcomes, cli.json, progress).await;
     Ok(())
 }
 
@@ -78,7 +80,7 @@ async fn run(cli: Cli) -> Result<()> {
 async fn report(
     outcomes: impl Stream<Item = Result<ProbeResult, ProbeFailure>>,
     json: bool,
-    mut progress: Progress,
+    mut progress: Progress<io::Stderr>,
 ) {
     let mut outcomes = pin!(outcomes);
     let mut stdout = io::stdout().lock();
