@@ -23,7 +23,7 @@ hooks = [
     entry = "cargo make format-check",
     language = "system",
     stages = ["pre-commit"],
-    files = '(\.rs|Cargo\.toml|Cargo\.lock|Makefile\.toml)$',
+    files = '(\.rs|Cargo\.toml|Cargo\.lock|Makefile\.toml|^rules/.*\.toml)$',
     pass_filenames = false
   },
   {
@@ -32,7 +32,7 @@ hooks = [
     entry = "cargo make clippy",
     language = "system",
     stages = ["pre-commit"],
-    files = '(\.rs|Cargo\.toml|Cargo\.lock|Makefile\.toml)$',
+    files = '(\.rs|Cargo\.toml|Cargo\.lock|Makefile\.toml|^rules/.*\.toml)$',
     pass_filenames = false
   },
   {
@@ -41,7 +41,7 @@ hooks = [
     entry = "cargo make build",
     language = "system",
     stages = ["pre-commit"],
-    files = '(\.rs|Cargo\.toml|Cargo\.lock|Makefile\.toml)$',
+    files = '(\.rs|Cargo\.toml|Cargo\.lock|Makefile\.toml|^rules/.*\.toml)$',
     pass_filenames = false
   },
   {

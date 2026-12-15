@@ -1091,6 +1091,7 @@ dependencies = [
  "clap",
  "encoding_rs",
  "futures",
+ "http",
  "regex",
  "reqwest",
  "serde",

@@ -1,96 +1,15 @@
-//! Technology detection driven by a rule file.
-//!
-//! The rule file is TOML. It is read into [`RawRule`], whose shape rejects
-//! unknown keys and unknown sources, and then validated into [`Rule`], which
-//! holds an already parsed header name and compiled pattern. A [`RuleSet`]
-//! therefore never contains a rule that can fail at detection time.
+//! Technology detection driven by the rule file embedded at build time.
 
-use anyhow::{Context, Result, bail};
-use regex::{Regex, RegexBuilder};
-use reqwest::header::{HeaderMap, HeaderName};
-use serde::Deserialize;
+mod schema;
 
+use anyhow::{Context, Result};
+use reqwest::header::HeaderMap;
+
+use schema::{Matcher, Rule};
+
+// The build script validates this file, so a build that succeeds always
+// embeds a rule file that loads.
 const EMBEDDED_RULES: &str = include_str!("../rules/tech.toml");
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RuleFile {
-    rules: Vec<RawRule>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(tag = "source", rename_all = "lowercase", deny_unknown_fields)]
-enum RawRule {
-    Header {
-        tech: String,
-        header: String,
-        pattern: String,
-    },
-    Body {
-        tech: String,
-        pattern: String,
-    },
-}
-
-#[derive(Debug)]
-struct Rule {
-    tech: String,
-    matcher: Matcher,
-}
-
-#[derive(Debug)]
-enum Matcher {
-    Header { name: HeaderName, pattern: Regex },
-    Body { pattern: Regex },
-}
-
-impl Rule {
-    fn from_raw(raw: RawRule) -> Result<Self> {
-        let (tech, matcher) = match raw {
-            RawRule::Header {
-                tech,
-                header,
-                pattern,
-            } => {
-                let name = HeaderName::from_bytes(header.as_bytes())
-                    .with_context(|| format!("invalid header name '{header}'"))?;
-                let pattern = compile(&pattern)?;
-                (tech, Matcher::Header { name, pattern })
-            }
-            RawRule::Body { tech, pattern } => {
-                let pattern = compile(&pattern)?;
-                (tech, Matcher::Body { pattern })
-            }
-        };
-        if tech.trim().is_empty() {
-            bail!("'tech' must not be empty");
-        }
-        Ok(Self { tech, matcher })
-    }
-
-    fn matches(&self, headers: &HeaderMap, body: &str) -> bool {
-        match &self.matcher {
-            Matcher::Header { name, pattern } => headers
-                .get_all(name)
-                .iter()
-                .filter_map(|value| value.to_str().ok())
-                .any(|value| pattern.is_match(value)),
-            Matcher::Body { pattern } => pattern.is_match(body),
-        }
-    }
-}
-
-fn compile(pattern: &str) -> Result<Regex> {
-    // An empty pattern matches every response, which is never what a rule
-    // author means.
-    if pattern.is_empty() {
-        bail!("'pattern' must not be empty");
-    }
-    RegexBuilder::new(pattern)
-        .case_insensitive(true)
-        .build()
-        .with_context(|| format!("invalid pattern '{pattern}'"))
-}
 
 /// Validated technology detection rules, in reporting order.
 #[derive(Debug)]
@@ -121,19 +40,9 @@ impl RuleSet {
     ///   invalid `pattern`.
     /// - The file contains no rule.
     pub fn parse(text: &str) -> Result<Self> {
-        let file: RuleFile = toml::from_str(text).context("failed to parse the rule file")?;
-        if file.rules.is_empty() {
-            bail!("the rule file contains no rule");
-        }
-        let rules = file
-            .rules
-            .into_iter()
-            .enumerate()
-            .map(|(index, raw)| {
-                Rule::from_raw(raw).with_context(|| format!("rule #{} is invalid", index + 1))
-            })
-            .collect::<Result<Vec<_>>>()?;
-        Ok(Self { rules })
+        Ok(Self {
+            rules: schema::parse(text)?,
+        })
     }
 
     /// Returns the technologies whose rules match the response, without
@@ -142,7 +51,7 @@ impl RuleSet {
         let mut detected: Vec<String> = Vec::new();
         for rule in &self.rules {
             let already_detected = detected.contains(&rule.tech);
-            if !already_detected && rule.matches(headers, body) {
+            if !already_detected && matches(rule, headers, body) {
                 detected.push(rule.tech.clone());
             }
         }
@@ -150,9 +59,20 @@ impl RuleSet {
     }
 }
 
+fn matches(rule: &Rule, headers: &HeaderMap, body: &str) -> bool {
+    match &rule.matcher {
+        Matcher::Header { name, pattern } => headers
+            .get_all(name)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .any(|value| pattern.is_match(value)),
+        Matcher::Body { pattern } => pattern.is_match(body),
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use reqwest::header::HeaderValue;
+    use reqwest::header::{HeaderName, HeaderValue};
 
     use super::*;
 
