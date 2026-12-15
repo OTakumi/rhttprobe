@@ -97,7 +97,7 @@ mod tests {
 
     #[test]
     fn embedded_rule_file_is_valid() {
-        assert!(!embedded().rules.is_empty());
+        assert!(RuleSet::embedded().is_ok());
     }
 
     #[test]

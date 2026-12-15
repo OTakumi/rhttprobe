@@ -119,6 +119,8 @@ async fn json_output_includes_failures_with_error() {
     assert_eq!(success["status_code"], 200);
     assert_eq!(success["title"], "Top Page");
     assert_eq!(success["server"], "nginx/1.25.3");
+    assert_eq!(success["content_type"], "text/html; charset=utf-8");
+    assert_eq!(success["content_length"], "<title>Top Page</title>".len());
     assert_eq!(success["tech"], json!(["nginx"]));
     let failure = records
         .iter()
@@ -244,10 +246,13 @@ async fn fails_when_no_valid_url_is_given() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn fails_on_invalid_options() {
-    let cases: [&[&str]; 5] = [
+    let cases: [&[&str]; 8] = [
         &["-u", "http://127.0.0.1:1/", "-p", "0"],
         &["-u", "http://127.0.0.1:1/", "-p", "90-80"],
         &["-u", "http://127.0.0.1:1/", "-H", "no-colon"],
+        &["-u", "http://127.0.0.1:1/", "-H", "bad name: x"],
+        &["-u", "http://127.0.0.1:1/", "-H", "X-Test: bad\nvalue"],
+        &["-u", "http://127.0.0.1:1/", "--proxy", "not a url"],
         &["-u", "http://127.0.0.1:1/", "-c", "0"],
         &["-l", "/nonexistent/rhttprobe-urls.txt"],
     ];
@@ -268,4 +273,67 @@ async fn piped_stderr_contains_no_spinner_control_sequences() {
 
     assert!(!run.stderr.contains('\u{1b}'));
     assert!(!run.stderr.contains('\r'));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn decodes_shift_jis_title() {
+    let server = MockServer::start().await;
+    let (body, _, _) = encoding_rs::SHIFT_JIS.encode("<title>管理画面 ログイン</title>");
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_raw(body.into_owned(), "text/html; charset=Shift_JIS"),
+        )
+        .mount(&server)
+        .await;
+    let target = format!("{}/", server.uri());
+
+    let run = rhttprobe(&["-u", &target, "--json"], None).await;
+
+    assert_eq!(run.json_lines()[0]["title"], "管理画面 ログイン");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn reads_only_the_first_mebibyte_of_the_body() {
+    let server = MockServer::start().await;
+    let mut html = String::from("<title>Big</title>");
+    html.push_str(&"a".repeat(2 * 1024 * 1024));
+    html.push_str("<script src=\"/jquery.js\"></script>");
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(html.clone()))
+        .mount(&server)
+        .await;
+    let target = format!("{}/", server.uri());
+
+    let run = rhttprobe(&["-u", &target, "--json"], None).await;
+
+    let record = &run.json_lines()[0];
+    assert_eq!(record["title"], "Big");
+    assert_eq!(record["content_length"], html.len());
+    assert_eq!(
+        record["tech"],
+        json!([]),
+        "content past the limit is not read"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn header_option_overrides_the_default_user_agent() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(header("user-agent", "custom-agent"))
+        .respond_with(ResponseTemplate::new(204))
+        .mount(&server)
+        .await;
+    let target = format!("{}/", server.uri());
+
+    let custom = rhttprobe(
+        &["-u", &target, "-H", "User-Agent: custom-agent", "--json"],
+        None,
+    )
+    .await;
+    let default = rhttprobe(&["-u", &target, "--json"], None).await;
+
+    assert_eq!(custom.json_lines()[0]["status_code"], 204);
+    assert_eq!(default.json_lines()[0]["status_code"], 404);
 }

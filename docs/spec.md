@@ -168,7 +168,7 @@ https://example.com [200] [Example Domain] [nginx] [WordPress,PHP]
 | `main` | 上記をつなぎ、並行数と頻度の上限を制御する |
 
 - `input`（正規化とポートの展開）、`charset`、`title`、`tech`、`output` はネットワークに触れない処理とし、値を渡すだけでテストできるようにする。
-- `probe` は、ローカルに立てたモックの HTTP サーバーに対してテストする。
+- `probe` を含む HTTP 通信の挙動は、ビルドしたバイナリを起動し、ローカルに立てたモックの HTTP サーバーに接続する E2E テストで確かめる。
 
 ## 8. 依存クレート
 
@@ -185,4 +185,4 @@ https://example.com [200] [Example Domain] [nginx] [WordPress,PHP]
 | `toml` | 技術検出のルールファイルの解析 |
 | `http` | ルールのヘッダ名の検証（バイナリとビルドスクリプトで共有する型） |
 | `anyhow` | エラー処理 |
-| `wiremock`（開発時のみ） | `probe` のテスト用モックサーバー |
+| `wiremock`（開発時のみ） | E2E テスト用のモックサーバー |
