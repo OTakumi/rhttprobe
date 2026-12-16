@@ -2,5 +2,28 @@
 name = "rhttprobe"
 version = "0.1.0"
 edition = "2024"
+publish = false
 
 [dependencies]
+anyhow = "1.0"
+clap = { version = "4.6", features = ["derive"] }
+encoding_rs = "0.8"
+futures = "0.3"
+http = "1.6"
+regex = "1.13"
+reqwest = { version = "0.13", default-features = false, features = ["http2", "rustls", "socks", "system-proxy"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "sync"] }
+toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
+url = "2.5"
+
+[dev-dependencies]
+wiremock = "0.6"
+
+[build-dependencies]
+anyhow = "1.0"
+http = "1.6"
+regex = "1.13"
+serde = { version = "1.0", features = ["derive"] }
+toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }

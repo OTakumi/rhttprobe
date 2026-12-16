@@ -1,0 +1,277 @@
+# Technology detection rules, embedded into the binary at build time.
+#
+# Each rule names a technology and one place to look for it:
+#
+#   tech    = name reported in the output
+#   source  = "header" (match the values of one response header)
+#             or "body" (match the decoded response body)
+#   header  = header name; required for source = "header", not allowed otherwise
+#   pattern = regular expression, matched case-insensitively
+#
+# Several rules may name the same technology; it is reported once.
+# Technologies are reported in the order their first rule appears here.
+
+# ---- Web servers and proxies ----
+
+[[rules]]
+tech = "nginx"
+source = "header"
+header = "server"
+pattern = '^nginx'
+
+[[rules]]
+tech = "OpenResty"
+source = "header"
+header = "server"
+pattern = '^openresty'
+
+[[rules]]
+tech = "Apache"
+source = "header"
+header = "server"
+pattern = '^apache(?:/|\s|$)'
+
+[[rules]]
+tech = "Apache Tomcat"
+source = "header"
+header = "server"
+pattern = 'apache-coyote|tomcat'
+
+[[rules]]
+tech = "IIS"
+source = "header"
+header = "server"
+pattern = 'microsoft-iis'
+
+[[rules]]
+tech = "LiteSpeed"
+source = "header"
+header = "server"
+pattern = 'litespeed'
+
+[[rules]]
+tech = "Caddy"
+source = "header"
+header = "server"
+pattern = '^caddy'
+
+[[rules]]
+tech = "Jetty"
+source = "header"
+header = "server"
+pattern = 'jetty'
+
+[[rules]]
+tech = "Kestrel"
+source = "header"
+header = "server"
+pattern = 'kestrel'
+
+[[rules]]
+tech = "gunicorn"
+source = "header"
+header = "server"
+pattern = 'gunicorn'
+
+[[rules]]
+tech = "uvicorn"
+source = "header"
+header = "server"
+pattern = 'uvicorn'
+
+[[rules]]
+tech = "Werkzeug"
+source = "header"
+header = "server"
+pattern = 'werkzeug'
+
+[[rules]]
+tech = "Cloudflare"
+source = "header"
+header = "server"
+pattern = 'cloudflare'
+
+[[rules]]
+tech = "Amazon S3"
+source = "header"
+header = "server"
+pattern = 'amazons3'
+
+[[rules]]
+tech = "Amazon CloudFront"
+source = "header"
+header = "via"
+pattern = 'cloudfront'
+
+[[rules]]
+tech = "Varnish"
+source = "header"
+header = "via"
+pattern = 'varnish'
+
+# ---- Languages and frameworks ----
+
+[[rules]]
+tech = "PHP"
+source = "header"
+header = "x-powered-by"
+pattern = 'php'
+
+[[rules]]
+tech = "PHP"
+source = "header"
+header = "server"
+pattern = 'php/'
+
+[[rules]]
+tech = "PHP"
+source = "header"
+header = "set-cookie"
+pattern = '^phpsessid='
+
+[[rules]]
+tech = "ASP.NET"
+source = "header"
+header = "x-powered-by"
+pattern = 'asp\.net'
+
+[[rules]]
+tech = "ASP.NET"
+source = "header"
+header = "x-aspnet-version"
+pattern = '.'
+
+[[rules]]
+tech = "ASP.NET"
+source = "header"
+header = "set-cookie"
+pattern = '^asp\.net_sessionid='
+
+[[rules]]
+tech = "Java"
+source = "header"
+header = "set-cookie"
+pattern = '^jsessionid='
+
+[[rules]]
+tech = "Express"
+source = "header"
+header = "x-powered-by"
+pattern = 'express'
+
+[[rules]]
+tech = "Next.js"
+source = "header"
+header = "x-powered-by"
+pattern = 'next\.js'
+
+[[rules]]
+tech = "Next.js"
+source = "body"
+pattern = 'id="__NEXT_DATA__"|/_next/static/'
+
+[[rules]]
+tech = "Nuxt.js"
+source = "body"
+pattern = 'window\.__NUXT__|/_nuxt/'
+
+[[rules]]
+tech = "Laravel"
+source = "header"
+header = "set-cookie"
+pattern = '^laravel_session='
+
+[[rules]]
+tech = "Django"
+source = "header"
+header = "set-cookie"
+pattern = '^csrftoken='
+
+[[rules]]
+tech = "Ruby on Rails"
+source = "header"
+header = "x-runtime"
+pattern = '^[\d.]+$'
+
+[[rules]]
+tech = "Phusion Passenger"
+source = "header"
+header = "x-powered-by"
+pattern = 'phusion passenger'
+
+# ---- CMS and e-commerce ----
+
+[[rules]]
+tech = "WordPress"
+source = "body"
+pattern = '/wp-content/|/wp-includes/'
+
+[[rules]]
+tech = "WordPress"
+source = "body"
+pattern = '''<meta[^>]+name=["']generator["'][^>]+content=["']WordPress'''
+
+[[rules]]
+tech = "WordPress"
+source = "header"
+header = "link"
+pattern = 'wp-json'
+
+[[rules]]
+tech = "Drupal"
+source = "body"
+pattern = '''<meta[^>]+name=["']generator["'][^>]+content=["']Drupal'''
+
+[[rules]]
+tech = "Drupal"
+source = "header"
+header = "x-generator"
+pattern = 'drupal'
+
+[[rules]]
+tech = "Joomla"
+source = "body"
+pattern = '''<meta[^>]+name=["']generator["'][^>]+content=["']Joomla'''
+
+[[rules]]
+tech = "Movable Type"
+source = "body"
+pattern = '''<meta[^>]+name=["']generator["'][^>]+content=["']Movable Type'''
+
+[[rules]]
+tech = "EC-CUBE"
+source = "body"
+pattern = 'ec-cube|eccube'
+
+[[rules]]
+tech = "Shopify"
+source = "header"
+header = "x-shopid"
+pattern = '.'
+
+# ---- Front-end libraries ----
+
+[[rules]]
+tech = "React"
+source = "body"
+pattern = 'data-reactroot|react(?:-dom)?(?:\.production)?(?:\.min)?\.js'
+
+[[rules]]
+tech = "Vue.js"
+source = "body"
+pattern = 'data-v-app|vue(?:\.runtime)?(?:\.global)?(?:\.prod)?(?:\.min)?\.js'
+
+[[rules]]
+tech = "Angular"
+source = "body"
+pattern = 'ng-version="'
+
+[[rules]]
+tech = "jQuery"
+source = "body"
+pattern = 'jquery[\w.\-]*\.js'
+
+[[rules]]
+tech = "Bootstrap"
+source = "body"
+pattern = 'bootstrap[\w.\-]*\.(?:css|js)'
