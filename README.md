@@ -189,4 +189,4 @@ prek install
 
 手動で実行する場合は、`prek run --all-files`（コミット時の検査）と `prek run --all-files --stage pre-push`（プッシュ時の検査）を使います。
 
-仕様は [docs/spec.md](docs/spec.md) にあります。
+仕様は [docs/spec.md](docs/spec.md) に、処理の流れと関数の対応は [docs/processing-flow.md](docs/processing-flow.md) にあります。
